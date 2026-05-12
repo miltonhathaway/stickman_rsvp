@@ -1,0 +1,24 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+html,
+body {
+  height: 100%;
+  background: #ffffff;
+  color: #000000;
+}
+
+body {
+  font-family: "Patrick Hand", system-ui, -apple-system, sans-serif;
+  -webkit-font-smoothing: antialiased;
+}
+
+/* Hide focus outline on mouse but keep it for keyboard users. */
+:focus:not(:focus-visible) {
+  outline: none;
+}
+:focus-visible {
+  outline: 2px dashed #000;
+  outline-offset: 3px;
+}
