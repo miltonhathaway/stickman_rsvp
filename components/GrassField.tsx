@@ -21,10 +21,13 @@ function hash(str: string) {
 
 // Map an id to an x position % along the field, plus tiny scale/rotation
 // variations so the crowd doesn't look like a grid.
-function layoutFor(id: string) {
+// rank/total are used to spread stickmen evenly; jitter comes from the hash.
+function layoutFor(id: string, rank: number, total: number) {
   const h = hash(id);
-  // 8% .. 92% to keep stickmen inside the visible field.
-  const xPct = 8 + (h % 84);
+  // Spread evenly 8% .. 92%, then add ±4% jitter so it looks hand-placed.
+  const base = total <= 1 ? 50 : 8 + (rank / (total - 1)) * 84;
+  const jitter = (h % 9) - 4; // -4 .. +4
+  const xPct = Math.max(8, Math.min(92, base + jitter));
   const scale = 0.85 + ((h >> 3) % 30) / 100; // 0.85 .. 1.14
   const rotate = -6 + ((h >> 6) % 12); // -6 .. +5 degrees
   return { xPct, scale, rotate };
@@ -81,10 +84,15 @@ export default function GrassField() {
   }, []);
 
   // Pre-compute layout once per guest list.
-  const placed = useMemo(
-    () => guests.map((g) => ({ guest: g, ...layoutFor(g.id) })),
-    [guests]
-  );
+  // Sort by hash so positions stay stable as new guests join (they slot in by
+  // hash rank rather than pushing everyone to new spots).
+  const placed = useMemo(() => {
+    const sorted = [...guests].sort((a, b) => hash(a.id) - hash(b.id));
+    return sorted.map((g, i) => ({
+      guest: g,
+      ...layoutFor(g.id, i, sorted.length),
+    }));
+  }, [guests]);
 
   return (
     <div className="relative w-full max-w-3xl mx-auto">
